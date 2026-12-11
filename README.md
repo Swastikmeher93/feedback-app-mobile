@@ -1,17 +1,27 @@
-# feedback_app
+# Feedback App Mobile
 
-A new Flutter project.
+A Flutter app for collecting and tracking user feedback.
 
-## Getting Started
+## Requirements
 
-This project is a starting point for a Flutter application.
+- Flutter SDK
+- Firebase project for Firebase-backed features
 
-A few resources to get you started if this is your first Flutter project:
+## Run locally
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+```sh
+flutter pub get
+flutter run
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Firebase setup
+
+Keep Firebase configuration and credentials out of Git. The repository ignores
+`google-services.json`, `GoogleService-Info.plist`, `lib/firebase_options.dart`,
+service-account files, and local `.env` files. Generate or download your local
+configuration with the Firebase and FlutterFire CLIs after signing in to your
+Firebase account.
+
+See the [Flutter documentation](https://docs.flutter.dev/) and
+[Firebase CLI documentation](https://firebase.google.com/docs/cli) for setup
+details.
