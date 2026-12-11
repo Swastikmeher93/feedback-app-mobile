@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../constants/app_colors.dart';
 import '../model/feedback_model.dart';
 
 class FeedbackCard extends StatelessWidget {
@@ -8,19 +9,19 @@ class FeedbackCard extends StatelessWidget {
   final FeedbackModel feedback;
   final VoidCallback? onTap;
 
-  static const _green = Color(0xFF236B52);
-  static const _ink = Color(0xFF17211D);
-  static const _muted = Color(0xFF77817B);
+  static const _green = AppColors.primary;
+  static const _ink = AppColors.textPrimary;
+  static const _muted = AppColors.textSecondary;
 
   @override
   Widget build(BuildContext context) {
     return Card(
       margin: EdgeInsets.zero,
-      color: Colors.white,
+      color: AppColors.surface,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: Color(0xFFE7EBE6)),
+        side: const BorderSide(color: AppColors.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -34,7 +35,7 @@ class FeedbackCard extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 21,
-                    backgroundColor: const Color(0xFFE8F0E8),
+                    backgroundColor: AppColors.primaryContainer,
                     child: Text(
                       _initials(feedback.name),
                       style: const TextStyle(
@@ -92,7 +93,7 @@ class FeedbackCard extends StatelessWidget {
                 Text(
                   feedback.description,
                   style: const TextStyle(
-                    color: Color(0xFF5F6963),
+                    color: AppColors.textMuted,
                     fontSize: 14,
                     height: 1.45,
                   ),
@@ -190,7 +191,7 @@ class _AttachmentPreview extends StatelessWidget {
               const Center(
                 child: Icon(
                   Icons.play_circle_fill_rounded,
-                  color: Colors.white,
+                  color: AppColors.surface,
                   size: 30,
                 ),
               ),
@@ -201,10 +202,10 @@ class _AttachmentPreview extends StatelessWidget {
   }
 
   Widget _fallback(bool isImage) => Container(
-    color: const Color(0xFFE8F0E8),
+    color: AppColors.primaryContainer,
     child: Icon(
       isImage ? Icons.image_outlined : Icons.videocam_outlined,
-      color: const Color(0xFF236B52),
+      color: AppColors.primary,
       size: 27,
     ),
   );

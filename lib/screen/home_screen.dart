@@ -1,15 +1,23 @@
 import 'package:flutter/material.dart';
 
+import '../constants/app_colors.dart';
 import '../model/feedback_model.dart';
+import '../model/user_profile.dart';
 import 'feedback_detail_screen.dart';
 import '../widgets/feedback_card.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, this.feedbacks, this.onFeedbackTap});
+  const HomeScreen({
+    super.key,
+    this.feedbacks,
+    this.onFeedbackTap,
+    this.userProfile,
+  });
 
   /// Pass submitted feedback here. If omitted, the screen displays a preview.
   final List<FeedbackModel>? feedbacks;
   final ValueChanged<FeedbackModel>? onFeedbackTap;
+  final UserProfile? userProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +36,12 @@ class HomeScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
         itemCount: hasFeedback ? items.length + 1 : 2,
         itemBuilder: (context, index) {
-          if (index == 0) return _ListHeading(isPreview: feedbacks == null);
+          if (index == 0) {
+            return _ListHeading(
+              isPreview: feedbacks == null,
+              userName: userProfile?.fullName,
+            );
+          }
           if (!hasFeedback) return const _EmptyFeedbackState();
 
           final item = items[index - 1];
@@ -57,9 +70,10 @@ class HomeScreen extends StatelessWidget {
 }
 
 class _ListHeading extends StatelessWidget {
-  const _ListHeading({required this.isPreview});
+  const _ListHeading({required this.isPreview, this.userName});
 
   final bool isPreview;
+  final String? userName;
 
   @override
   Widget build(BuildContext context) {
@@ -69,9 +83,13 @@ class _ListHeading extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            isPreview ? 'Feedback card preview' : 'Recent submissions',
+            userName != null
+                ? 'Welcome, ${userName!.split(' ').first}'
+                : isPreview
+                ? 'Feedback card preview'
+                : 'Recent submissions',
             style: const TextStyle(
-              color: Color(0xFF17211D),
+              color: AppColors.textPrimary,
               fontSize: 24,
               fontWeight: FontWeight.w700,
               letterSpacing: -0.5,
@@ -82,7 +100,10 @@ class _ListHeading extends StatelessWidget {
             isPreview
                 ? 'Example submission. Pass real feedback to replace it.'
                 : 'Feedback shared by your community',
-            style: const TextStyle(color: Color(0xFF77817B), fontSize: 14),
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 14,
+            ),
           ),
         ],
       ),
@@ -119,22 +140,22 @@ class _EmptyFeedbackState extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 38),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE7EBE6)),
+        border: Border.all(color: AppColors.border),
       ),
       child: const Column(
         children: [
           Icon(
             Icons.chat_bubble_outline_rounded,
-            color: Color(0xFF236B52),
+            color: AppColors.primary,
             size: 32,
           ),
           SizedBox(height: 12),
           Text(
             'No feedback yet',
             style: TextStyle(
-              color: Color(0xFF17211D),
+              color: AppColors.textPrimary,
               fontSize: 16,
               fontWeight: FontWeight.w700,
             ),
@@ -143,7 +164,7 @@ class _EmptyFeedbackState extends StatelessWidget {
           Text(
             'New submissions will appear here.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Color(0xFF77817B), fontSize: 13),
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
           ),
         ],
       ),

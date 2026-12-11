@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../constants/app_colors.dart';
+import 'user_details_screen.dart';
+
 class SignInScreen extends StatelessWidget {
   const SignInScreen({super.key});
 
-  static const _ink = Color(0xFF17211D);
-  static const _green = Color(0xFF236B52);
-  static const _paper = Color(0xFFF7F8F4);
+  static const _ink = AppColors.textPrimary;
+  static const _green = AppColors.primary;
+  static const _paper = AppColors.background;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +42,7 @@ class SignInScreen extends StatelessWidget {
                     const Text(
                       'Sign in to share feedback, track your ideas, and help us make things better.',
                       style: TextStyle(
-                        color: Color(0xFF69736D),
+                        color: AppColors.textSoft,
                         fontSize: 16,
                         height: 1.55,
                       ),
@@ -49,19 +52,15 @@ class SignInScreen extends StatelessWidget {
                       width: double.infinity,
                       height: 58,
                       child: OutlinedButton(
-                        onPressed: () => ScaffoldMessenger.of(context)
-                          ..hideCurrentSnackBar()
-                          ..showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Google sign-in is not configured yet.',
-                              ),
-                            ),
+                        onPressed: () => Navigator.of(context).pushReplacement(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const UserDetailsScreen(),
                           ),
+                        ),
                         style: OutlinedButton.styleFrom(
-                          backgroundColor: Colors.white,
+                          backgroundColor: AppColors.surface,
                           foregroundColor: _ink,
-                          side: const BorderSide(color: Color(0xFFE0E5DF)),
+                          side: const BorderSide(color: AppColors.outline),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),
@@ -91,7 +90,7 @@ class SignInScreen extends StatelessWidget {
                         'By continuing, you agree to our Terms of Service and Privacy Policy.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: Color(0xFF89928C),
+                          color: AppColors.textSubtle,
                           fontSize: 12,
                           height: 1.5,
                         ),
@@ -120,7 +119,11 @@ class _BrandMark extends StatelessWidget {
             color: SignInScreen._green,
             borderRadius: BorderRadius.circular(14),
           ),
-          child: const Icon(Icons.forum_rounded, color: Colors.white, size: 22),
+          child: const Icon(
+            Icons.forum_rounded,
+            color: AppColors.surface,
+            size: 22,
+          ),
         ),
         const SizedBox(width: 11),
         const Text(
@@ -146,7 +149,7 @@ class _FeedbackIllustration extends StatelessWidget {
       height: 190,
       width: double.infinity,
       decoration: BoxDecoration(
-        color: const Color(0xFFE8F0E8),
+        color: AppColors.primaryContainer,
         borderRadius: BorderRadius.circular(28),
       ),
       child: Stack(
@@ -158,17 +161,17 @@ class _FeedbackIllustration extends StatelessWidget {
             child: _bubble(
               const Icon(
                 Icons.lightbulb_outline_rounded,
-                color: Color(0xFFCC9A3B),
+                color: AppColors.secondary,
               ),
-              const Color(0xFFFFF8E8),
+              AppColors.accentYellowLight,
             ),
           ),
           Positioned(
             right: 34,
             top: 40,
             child: _bubble(
-              const Icon(Icons.favorite_rounded, color: Color(0xFFD77A6B)),
-              const Color(0xFFFFEFEC),
+              const Icon(Icons.favorite_rounded, color: AppColors.accentRed),
+              AppColors.accentRedLight,
             ),
           ),
           Container(
@@ -179,7 +182,7 @@ class _FeedbackIllustration extends StatelessWidget {
               borderRadius: BorderRadius.circular(36),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x33236B52),
+                  color: AppColors.primaryShadow,
                   blurRadius: 24,
                   offset: Offset(0, 10),
                 ),
@@ -187,7 +190,7 @@ class _FeedbackIllustration extends StatelessWidget {
             ),
             child: const Icon(
               Icons.chat_bubble_rounded,
-              color: Colors.white,
+              color: AppColors.surface,
               size: 49,
             ),
           ),
@@ -196,15 +199,15 @@ class _FeedbackIllustration extends StatelessWidget {
             bottom: 25,
             child: _bubble(
               const Icon(Icons.check_rounded, color: SignInScreen._green),
-              const Color(0xFFF2FAF3),
+              AppColors.primarySurface,
             ),
           ),
           Positioned(
             right: 57,
             bottom: 24,
             child: _bubble(
-              const Icon(Icons.star_rounded, color: Color(0xFFD5A541)),
-              const Color(0xFFFFF8E8),
+              const Icon(Icons.star_rounded, color: AppColors.accentYellow),
+              AppColors.accentYellowLight,
             ),
           ),
         ],

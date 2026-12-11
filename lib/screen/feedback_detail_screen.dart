@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../constants/app_colors.dart';
 import '../model/feedback_model.dart';
 
 class FeedbackDetailScreen extends StatelessWidget {
@@ -7,9 +8,9 @@ class FeedbackDetailScreen extends StatelessWidget {
 
   final FeedbackModel feedback;
 
-  static const _ink = Color(0xFF17211D);
-  static const _green = Color(0xFF236B52);
-  static const _muted = Color(0xFF77817B);
+  static const _ink = AppColors.textPrimary;
+  static const _green = AppColors.primary;
+  static const _muted = AppColors.textSecondary;
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +58,7 @@ class FeedbackDetailScreen extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 26,
-            backgroundColor: const Color(0xFFE8F0E8),
+            backgroundColor: AppColors.primaryContainer,
             child: Text(
               _initials(feedback.name),
               style: const TextStyle(
@@ -130,7 +131,7 @@ class FeedbackDetailScreen extends StatelessWidget {
             Text(
               feedback.description,
               style: const TextStyle(
-                color: Color(0xFF4E5852),
+                color: AppColors.textMuted,
                 fontSize: 15,
                 height: 1.55,
               ),
@@ -181,9 +182,9 @@ class _DetailCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE7EBE6)),
+        border: Border.all(color: AppColors.border),
       ),
       child: child,
     );
@@ -231,7 +232,7 @@ class _AttachmentTile extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
       child: Container(
-        color: const Color(0xFFE8F0E8),
+        color: AppColors.primaryContainer,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -252,7 +253,7 @@ class _AttachmentTile extends StatelessWidget {
                     const Center(
                       child: Icon(
                         Icons.play_circle_fill_rounded,
-                        color: Colors.white,
+                        color: AppColors.surface,
                         size: 48,
                       ),
                     ),
@@ -260,14 +261,14 @@ class _AttachmentTile extends StatelessWidget {
               ),
             ),
             Container(
-              color: Colors.white,
+              color: AppColors.surface,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
               child: Text(
                 attachment.fileName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  color: Color(0xFF4E5852),
+                  color: AppColors.textMuted,
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                 ),
@@ -282,7 +283,7 @@ class _AttachmentTile extends StatelessWidget {
   Widget _placeholder(bool isImage) => Center(
     child: Icon(
       isImage ? Icons.image_outlined : Icons.videocam_outlined,
-      color: const Color(0xFF236B52),
+      color: AppColors.primary,
       size: 38,
     ),
   );
