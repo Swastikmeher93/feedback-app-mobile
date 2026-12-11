@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../model/feedback_model.dart';
+import 'feedback_detail_screen.dart';
 import '../widgets/feedback_card.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -35,7 +36,18 @@ class HomeScreen extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 12),
             child: FeedbackCard(
               feedback: item,
-              onTap: onFeedbackTap == null ? null : () => onFeedbackTap!(item),
+              onTap: () {
+                if (onFeedbackTap != null) {
+                  onFeedbackTap!(item);
+                  return;
+                }
+
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => FeedbackDetailScreen(feedback: item),
+                  ),
+                );
+              },
             ),
           );
         },
