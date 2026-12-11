@@ -74,10 +74,7 @@ compile_commands.json
 Testing/
 .cache/
 
-# Firebase configuration and credentials
-**/google-services.json
-**/GoogleService-Info.plist
-lib/firebase_options.dart
+# Firebase logs and exported local data
 firebase-debug.log
 firestore-debug.log
 ui-debug.log
