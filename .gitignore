@@ -72,12 +72,19 @@ ipch/
 *.mod
 *.smod
 *.lai
+*.la
+*.loT
 *.a
 *.lib
 *.exe
 *.out
 *.app
 *.dwo
+*.gcda
+*.gcno
+*.gcov
+.deps/
+.libs/
 
 # Logs and temporary files
 *.log
