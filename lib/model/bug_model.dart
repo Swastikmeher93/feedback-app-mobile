@@ -1,20 +1,3 @@
-enum BugType {
-  feedback,
-  issue,
-  bug;
-
-  String get label => switch (this) {
-    BugType.feedback => 'Feedback',
-    BugType.issue => 'Issue',
-    BugType.bug => 'Bug report',
-  };
-
-  static BugType fromValue(Object? value) => BugType.values.firstWhere(
-    (type) => type.name == value,
-    orElse: () => BugType.feedback,
-  );
-}
-
 enum AttachmentType {
   image,
   video;
@@ -26,15 +9,14 @@ enum AttachmentType {
       );
 }
 
-/// A feedback, issue, or bug report submitted by a user.
-class BugModel {
-  const BugModel({
+/// Feedback submitted by a user.
+class FeedbackModel {
+  const FeedbackModel({
     this.id,
     required this.name,
     required this.email,
     required this.contactNumber,
-    required this.type,
-    required this.title,
+    required this.feedback,
     required this.description,
     this.attachments = const [],
     this.createdAt,
@@ -44,10 +26,9 @@ class BugModel {
   final String name;
   final String email;
   final String contactNumber;
-  final BugType type;
-  final String title;
+  final String feedback;
   final String description;
-  final List<BugAttachmentModel> attachments;
+  final List<FeedbackAttachmentModel> attachments;
   final DateTime? createdAt;
 
   Map<String, Object?> toMap() => {
@@ -55,35 +36,34 @@ class BugModel {
     'name': name,
     'email': email,
     'contactNumber': contactNumber,
-    'type': type.name,
-    'title': title,
+    'feedback': feedback,
     'description': description,
     'attachments': attachments.map((attachment) => attachment.toMap()).toList(),
     'createdAt': createdAt?.toIso8601String(),
   };
 
-  factory BugModel.fromMap(Map<String, Object?> map) => BugModel(
+  factory FeedbackModel.fromMap(Map<String, Object?> map) => FeedbackModel(
     id: map['id'] as String?,
     name: map['name'] as String? ?? '',
     email: map['email'] as String? ?? '',
     contactNumber: map['contactNumber'] as String? ?? '',
-    type: BugType.fromValue(map['type']),
-    title: map['title'] as String? ?? '',
+    feedback: map['feedback'] as String? ?? '',
     description: map['description'] as String? ?? '',
     attachments: (map['attachments'] as List<Object?>? ?? const [])
         .whereType<Map>()
         .map(
-          (attachment) =>
-              BugAttachmentModel.fromMap(Map<String, Object?>.from(attachment)),
+          (attachment) => FeedbackAttachmentModel.fromMap(
+            Map<String, Object?>.from(attachment),
+          ),
         )
         .toList(growable: false),
     createdAt: _parseDateTime(map['createdAt']),
   );
 }
 
-/// Metadata for an uploaded image or video attached to a report.
-class BugAttachmentModel {
-  const BugAttachmentModel({
+/// Image or video metadata for a feedback attachment.
+class FeedbackAttachmentModel {
+  const FeedbackAttachmentModel({
     required this.fileName,
     required this.type,
     this.downloadUrl,
@@ -100,8 +80,8 @@ class BugAttachmentModel {
   final String? mimeType;
   final int? sizeBytes;
 
-  /// Temporary device path used before upload. It is intentionally not stored
-  /// in [toMap], because a local path is not available on other devices.
+  /// Temporary device path used before upload. Local paths are omitted from
+  /// [toMap] because they are not available on other devices.
   final String? localPath;
 
   Map<String, Object?> toMap() => {
@@ -113,8 +93,8 @@ class BugAttachmentModel {
     'sizeBytes': sizeBytes,
   };
 
-  factory BugAttachmentModel.fromMap(Map<String, Object?> map) =>
-      BugAttachmentModel(
+  factory FeedbackAttachmentModel.fromMap(Map<String, Object?> map) =>
+      FeedbackAttachmentModel(
         fileName: map['fileName'] as String? ?? '',
         type: AttachmentType.fromValue(map['type']),
         downloadUrl: map['downloadUrl'] as String?,
