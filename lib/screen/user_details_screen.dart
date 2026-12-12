@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../constants/app_colors.dart';
 import '../model/user_profile.dart';
@@ -113,7 +114,11 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
                 label: 'Contact number',
                 hint: 'Enter your phone number',
                 icon: Icons.call_outlined,
-                keyboardType: TextInputType.phone,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(10),
+                ],
                 validator: _validateContactNumber,
               ),
               const SizedBox(height: 16),
@@ -158,6 +163,7 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
     required IconData icon,
     required String? Function(String?) validator,
     TextInputType? keyboardType,
+    List<TextInputFormatter>? inputFormatters,
     TextCapitalization textCapitalization = TextCapitalization.none,
   }) {
     return Column(
@@ -177,6 +183,7 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
           validator: validator,
           autovalidateMode: AutovalidateMode.onUserInteraction,
           keyboardType: keyboardType,
+          inputFormatters: inputFormatters,
           textCapitalization: textCapitalization,
           decoration: InputDecoration(
             hintText: hint,
@@ -237,11 +244,8 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
     if (requiredError != null) return requiredError;
 
     final phone = value!.trim();
-    final digitCount = phone.replaceAll(RegExp(r'\D'), '').length;
-    if (!RegExp(r'^\+?[0-9().\s-]+$').hasMatch(phone) ||
-        digitCount < 7 ||
-        digitCount > 15) {
-      return 'Enter a valid phone number';
+    if (!RegExp(r'^\d{10}$').hasMatch(phone)) {
+      return 'Enter a 10-digit phone number';
     }
     return null;
   }

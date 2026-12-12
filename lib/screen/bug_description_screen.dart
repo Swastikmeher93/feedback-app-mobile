@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
-import '../model/feedback_model.dart';
 import '../model/user_profile.dart';
-import 'home_screen.dart';
+import 'media_collection_screen.dart';
 
 class BugDescriptionScreen extends StatefulWidget {
   const BugDescriptionScreen({super.key, required this.userProfile});
@@ -29,22 +28,14 @@ class _BugDescriptionScreenState extends State<BugDescriptionScreen> {
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
 
-    final profile = widget.userProfile;
-    final report = FeedbackModel(
-      name: profile.fullName,
-      email: profile.email,
-      contactNumber: profile.contactNumber,
-      location: profile.location,
-      feedback: _titleController.text.trim(),
-      description: _descriptionController.text.trim(),
-      createdAt: DateTime.now(),
-    );
-
-    Navigator.of(context).pushAndRemoveUntil(
+    Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => HomeScreen(feedbacks: [report], userProfile: profile),
+        builder: (_) => MediaCollectionScreen(
+          userProfile: widget.userProfile,
+          title: _titleController.text.trim(),
+          description: _descriptionController.text.trim(),
+        ),
       ),
-      (route) => false,
     );
   }
 

@@ -2,26 +2,27 @@ import 'package:flutter/material.dart';
 
 /// Shared colors used across the app's screens and components.
 abstract final class AppColors {
-  static const Color primary = Color(0xFF236B52);
-  static const Color secondary = Color(0xFFCC9A3B);
+  static const Color transparent = Colors.transparent;
+  static const Color primary = Color(0xFFA95F3D);
+  static const Color secondary = Color(0xFF7F8D72);
 
-  static const Color background = Color(0xFFF7F8F4);
-  static const Color surface = Color(0xFFFFFFFF);
-  static const Color border = Color(0xFFE7EBE6);
-  static const Color outline = Color(0xFFE0E5DF);
+  static const Color background = Color(0xFFFAF5E9);
+  static const Color surface = Color(0xFFFFFDF8);
+  static const Color border = Color(0xFFE9E1D1);
+  static const Color outline = Color(0xFFDED4C2);
 
-  static const Color textPrimary = Color(0xFF17211D);
-  static const Color textSecondary = Color(0xFF77817B);
-  static const Color textMuted = Color(0xFF5F6963);
-  static const Color textSoft = Color(0xFF69736D);
-  static const Color textSubtle = Color(0xFF89928C);
+  static const Color textPrimary = Color(0xFF292F2B);
+  static const Color textSecondary = Color(0xFF70766F);
+  static const Color textMuted = Color(0xFF5D655D);
+  static const Color textSoft = Color(0xFF687168);
+  static const Color textSubtle = Color(0xFF858B81);
 
-  static const Color primaryContainer = Color(0xFFE8F0E8);
-  static const Color primarySurface = Color(0xFFF2FAF3);
-  static const Color primaryShadow = Color(0x33236B52);
+  static const Color primaryContainer = Color(0xFFF0DDD0);
+  static const Color primarySurface = Color(0xFFF8EBE0);
+  static const Color primaryShadow = Color(0x33A95F3D);
 
-  static const Color accentRed = Color(0xFFD77A6B);
-  static const Color accentYellow = Color(0xFFD5A541);
-  static const Color accentYellowLight = Color(0xFFFFF8E8);
-  static const Color accentRedLight = Color(0xFFFFEFEC);
+  static const Color accentRed = Color(0xFFCB786B);
+  static const Color accentYellow = Color(0xFFB98D55);
+  static const Color accentYellowLight = Color(0xFFFFF5E4);
+  static const Color accentRedLight = Color(0xFFFBEEEA);
 }
