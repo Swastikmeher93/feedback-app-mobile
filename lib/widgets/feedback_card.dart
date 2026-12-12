@@ -110,6 +110,23 @@ class FeedbackCard extends StatelessWidget {
                   ),
                 ],
               ),
+              if (feedback.location.trim().isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.location_on_outlined,
+                      size: 15,
+                      color: _muted,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      feedback.location,
+                      style: const TextStyle(color: _muted, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ],
               if (feedback.attachments.isNotEmpty) ...[
                 const SizedBox(height: 14),
                 SizedBox(
