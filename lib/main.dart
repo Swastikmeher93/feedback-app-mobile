@@ -1,3 +1,4 @@
+import 'package:feedback_app/screen/user_details_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 
@@ -27,7 +28,7 @@ class MyApp extends StatelessWidget {
         ),
         scaffoldBackgroundColor: AppColors.background,
       ),
-      home: const SignInScreen(),
+      home: const UserDetailsScreen(),
     );
   }
 }

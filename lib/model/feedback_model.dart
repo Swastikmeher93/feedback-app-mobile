@@ -16,6 +16,7 @@ class FeedbackModel {
     required this.name,
     required this.email,
     required this.contactNumber,
+    this.location = '',
     required this.feedback,
     required this.description,
     this.attachments = const [],
@@ -26,6 +27,7 @@ class FeedbackModel {
   final String name;
   final String email;
   final String contactNumber;
+  final String location;
   final String feedback;
   final String description;
   final List<FeedbackAttachmentModel> attachments;
@@ -36,6 +38,7 @@ class FeedbackModel {
     'name': name,
     'email': email,
     'contactNumber': contactNumber,
+    'location': location,
     'feedback': feedback,
     'description': description,
     'attachments': attachments.map((attachment) => attachment.toMap()).toList(),
@@ -47,6 +50,7 @@ class FeedbackModel {
     name: map['name'] as String? ?? '',
     email: map['email'] as String? ?? '',
     contactNumber: map['contactNumber'] as String? ?? '',
+    location: map['location'] as String? ?? '',
     feedback: map['feedback'] as String? ?? '',
     description: map['description'] as String? ?? '',
     attachments: (map['attachments'] as List<Object?>? ?? const [])

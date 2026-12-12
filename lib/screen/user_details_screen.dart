@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
 import '../model/user_profile.dart';
-import 'home_screen.dart';
+import 'bug_description_screen.dart';
 
 class UserDetailsScreen extends StatefulWidget {
   const UserDetailsScreen({super.key});
@@ -28,7 +28,22 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
   }
 
   void _continue() {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) {
+      final colors = Theme.of(context).colorScheme;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'Please correct the highlighted fields.',
+              style: TextStyle(color: colors.onError),
+            ),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: colors.error,
+          ),
+        );
+      return;
+    }
 
     final profile = UserProfile(
       fullName: _fullNameController.text.trim(),
@@ -37,9 +52,10 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
       location: _locationController.text.trim(),
     );
 
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (_) => HomeScreen(userProfile: profile)),
-      (route) => false,
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => BugDescriptionScreen(userProfile: profile),
+      ),
     );
   }
 
@@ -80,7 +96,7 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
                 hint: 'Enter your full name',
                 icon: Icons.person_outline_rounded,
                 textCapitalization: TextCapitalization.words,
-                validator: (value) => _required(value, 'Enter your full name'),
+                validator: _validateName,
               ),
               const SizedBox(height: 16),
               _inputField(
@@ -89,14 +105,7 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
                 hint: 'you@example.com',
                 icon: Icons.email_outlined,
                 keyboardType: TextInputType.emailAddress,
-                validator: (value) {
-                  final email = value?.trim() ?? '';
-                  if (email.isEmpty) return 'Enter your email address';
-                  if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
-                    return 'Enter a valid email address';
-                  }
-                  return null;
-                },
+                validator: _validateEmail,
               ),
               const SizedBox(height: 16),
               _inputField(
@@ -105,8 +114,7 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
                 hint: 'Enter your phone number',
                 icon: Icons.call_outlined,
                 keyboardType: TextInputType.phone,
-                validator: (value) =>
-                    _required(value, 'Enter your contact number'),
+                validator: _validateContactNumber,
               ),
               const SizedBox(height: 16),
               _inputField(
@@ -115,7 +123,7 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
                 hint: 'City, country',
                 icon: Icons.location_on_outlined,
                 textCapitalization: TextCapitalization.words,
-                validator: (value) => _required(value, 'Enter your location'),
+                validator: _validateLocation,
               ),
               const SizedBox(height: 28),
               SizedBox(
@@ -133,7 +141,7 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  child: const Text('Continue'),
+                  child: const Text('Continue to bug details'),
                 ),
               ),
             ],
@@ -167,6 +175,7 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
         TextFormField(
           controller: controller,
           validator: validator,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
           keyboardType: keyboardType,
           textCapitalization: textCapitalization,
           decoration: InputDecoration(
@@ -201,4 +210,46 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
 
   String? _required(String? value, String message) =>
       value == null || value.trim().isEmpty ? message : null;
+
+  String? _validateName(String? value) {
+    final requiredError = _required(value, 'Enter your full name');
+    if (requiredError != null) return requiredError;
+
+    final name = value!.trim();
+    if (name.length < 2) return 'Enter a name with at least 2 characters';
+    if (RegExp(r'\d').hasMatch(name)) return 'A name cannot contain numbers';
+    return null;
+  }
+
+  String? _validateEmail(String? value) {
+    final requiredError = _required(value, 'Enter your email address');
+    if (requiredError != null) return requiredError;
+
+    final email = value!.trim();
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$').hasMatch(email)) {
+      return 'Enter a valid email address';
+    }
+    return null;
+  }
+
+  String? _validateContactNumber(String? value) {
+    final requiredError = _required(value, 'Enter your contact number');
+    if (requiredError != null) return requiredError;
+
+    final phone = value!.trim();
+    final digitCount = phone.replaceAll(RegExp(r'\D'), '').length;
+    if (!RegExp(r'^\+?[0-9().\s-]+$').hasMatch(phone) ||
+        digitCount < 7 ||
+        digitCount > 15) {
+      return 'Enter a valid phone number';
+    }
+    return null;
+  }
+
+  String? _validateLocation(String? value) {
+    final requiredError = _required(value, 'Enter your location');
+    if (requiredError != null) return requiredError;
+    if (value!.trim().length < 2) return 'Enter a more specific location';
+    return null;
+  }
 }

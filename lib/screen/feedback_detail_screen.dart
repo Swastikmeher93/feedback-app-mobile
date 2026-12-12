@@ -88,6 +88,13 @@ class FeedbackDetailScreen extends StatelessWidget {
                   icon: Icons.call_outlined,
                   value: feedback.contactNumber,
                 ),
+                if (feedback.location.trim().isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  _ContactLine(
+                    icon: Icons.location_on_outlined,
+                    value: feedback.location,
+                  ),
+                ],
               ],
             ),
           ),
