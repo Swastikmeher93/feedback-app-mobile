@@ -1,12 +1,13 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../bloc/feedback/feedback_bloc.dart';
 import '../constants/app_colors.dart';
 import '../model/feedback_model.dart';
 import '../model/user_profile.dart';
-import '../services/feedback_database_service.dart';
 import 'thank_you_screen.dart';
 
 class MediaCollectionScreen extends StatefulWidget {
@@ -31,7 +32,6 @@ class _MediaCollectionScreenState extends State<MediaCollectionScreen> {
   final _picker = ImagePicker();
   final List<_PickedMedia> _media = [];
   bool _isPicking = false;
-  bool _isSubmitting = false;
 
   bool get _atAttachmentLimit => _media.length >= _maxAttachments;
 
@@ -91,10 +91,7 @@ class _MediaCollectionScreenState extends State<MediaCollectionScreen> {
     setState(() => _media.removeAt(index));
   }
 
-  Future<void> _submit({bool skipMedia = false}) async {
-    if (_isSubmitting) return;
-    setState(() => _isSubmitting = true);
-
+  void _submit({bool skipMedia = false}) {
     final profile = widget.userProfile;
     final selectedMedia = skipMedia ? const <_PickedMedia>[] : _media;
     final report = FeedbackModel(
@@ -116,204 +113,210 @@ class _MediaCollectionScreenState extends State<MediaCollectionScreen> {
       createdAt: DateTime.now(),
     );
 
-    try {
-      final savedReport = await FeedbackDatabaseService.instance.saveFeedback(
-        report,
-      );
-      if (!mounted) return;
-
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute<void>(
-          builder: (_) =>
-              ThankYouScreen(feedback: savedReport, userProfile: profile),
-        ),
-        (route) => false,
-      );
-    } catch (_) {
-      if (mounted) {
-        _showMessage(
-          'Could not save feedback on this device. Please try again.',
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isSubmitting = false);
-    }
+    context.read<FeedbackBloc>().add(FeedbackSubmitRequested(report));
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Add evidence')),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
-          children: [
-            const _StepProgress(),
-            const SizedBox(height: 22),
-            const Text(
-              'Show us what happened',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 28,
-                height: 1.2,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.6,
+    return BlocConsumer<FeedbackBloc, FeedbackState>(
+      listenWhen: (previous, current) => previous.status != current.status,
+      listener: (context, state) {
+        if (state.status == FeedbackStatus.submitted &&
+            state.submittedFeedback != null) {
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute<void>(
+              builder: (_) => ThankYouScreen(
+                feedback: state.submittedFeedback!,
+                userProfile: widget.userProfile,
               ),
             ),
-            const SizedBox(height: 8),
-            const Text(
-              'Screenshots, images, or a short video can help explain your report.',
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 14,
-                height: 1.5,
-              ),
-            ),
-            const SizedBox(height: 20),
-            _ReportSummary(
-              title: widget.title,
-              description: widget.description,
-            ),
-            const SizedBox(height: 24),
-            Row(
+            (route) => false,
+          );
+        } else if (state.status == FeedbackStatus.submissionFailure) {
+          _showMessage(state.errorMessage ?? 'Could not save feedback.');
+        }
+      },
+      builder: (context, state) {
+        final isSubmitting = state.status == FeedbackStatus.submitting;
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          appBar: AppBar(title: const Text('Add evidence')),
+          body: SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
               children: [
-                const Expanded(
-                  child: Text(
-                    'Add media',
+                const _StepProgress(),
+                const SizedBox(height: 22),
+                const Text(
+                  'Show us what happened',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 28,
+                    height: 1.2,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.6,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Screenshots, images, or a short video can help explain your report.',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 14,
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                _ReportSummary(
+                  title: widget.title,
+                  description: widget.description,
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Add media',
+                        style: TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    _AttachmentCount(
+                      count: _media.length,
+                      limit: _maxAttachments,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _PickerOption(
+                        icon: Icons.image_outlined,
+                        title: 'Images',
+                        subtitle: 'Choose photos',
+                        onTap: _isPicking || _atAttachmentLimit
+                            ? null
+                            : _pickImages,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _PickerOption(
+                        icon: Icons.videocam_outlined,
+                        title: 'Video',
+                        subtitle: 'Choose a clip',
+                        onTap: _isPicking || _atAttachmentLimit
+                            ? null
+                            : _pickVideo,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 9),
+                Text(
+                  _atAttachmentLimit
+                      ? 'Attachment limit reached.'
+                      : 'Up to $_maxAttachments files. You can remove any file before submitting.',
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                    height: 1.4,
+                  ),
+                ),
+                if (_isPicking) ...[
+                  const SizedBox(height: 14),
+                  const LinearProgressIndicator(
+                    color: AppColors.primary,
+                    backgroundColor: AppColors.primaryContainer,
+                    minHeight: 3,
+                  ),
+                ],
+                const SizedBox(height: 18),
+                if (_media.isEmpty)
+                  const _EmptyMediaState()
+                else ...[
+                  const Text(
+                    'Selected files',
                     style: TextStyle(
                       color: AppColors.textPrimary,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                ),
-                _AttachmentCount(count: _media.length, limit: _maxAttachments),
+                  const SizedBox(height: 10),
+                  ...List.generate(
+                    _media.length,
+                    (index) => Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _MediaTile(
+                        media: _media[index],
+                        onRemove: () => _removeMedia(index),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _PickerOption(
-                    icon: Icons.image_outlined,
-                    title: 'Images',
-                    subtitle: 'Choose photos',
-                    onTap: _isPicking || _atAttachmentLimit
+          ),
+          bottomNavigationBar: SafeArea(
+            top: false,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(22, 12, 22, 14),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                border: const Border(top: BorderSide(color: AppColors.border)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: double.infinity,
+                    height: 54,
+                    child: FilledButton.icon(
+                      onPressed: _isPicking || isSubmitting ? null : _submit,
+                      icon: isSubmitting
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.surface,
+                              ),
+                            )
+                          : const Icon(Icons.send_rounded, size: 18),
+                      label: Text(
+                        isSubmitting ? 'Saving feedback…' : 'Submit report',
+                      ),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: AppColors.surface,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        textStyle: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  TextButton(
+                    onPressed: _isPicking || isSubmitting
                         ? null
-                        : _pickImages,
+                        : () => _submit(skipMedia: true),
+                    child: const Text('Continue without media'),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _PickerOption(
-                    icon: Icons.videocam_outlined,
-                    title: 'Video',
-                    subtitle: 'Choose a clip',
-                    onTap: _isPicking || _atAttachmentLimit ? null : _pickVideo,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 9),
-            Text(
-              _atAttachmentLimit
-                  ? 'Attachment limit reached.'
-                  : 'Up to $_maxAttachments files. You can remove any file before submitting.',
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 12,
-                height: 1.4,
+                ],
               ),
             ),
-            if (_isPicking) ...[
-              const SizedBox(height: 14),
-              const LinearProgressIndicator(
-                color: AppColors.primary,
-                backgroundColor: AppColors.primaryContainer,
-                minHeight: 3,
-              ),
-            ],
-            const SizedBox(height: 18),
-            if (_media.isEmpty)
-              const _EmptyMediaState()
-            else ...[
-              const Text(
-                'Selected files',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 10),
-              ...List.generate(
-                _media.length,
-                (index) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: _MediaTile(
-                    media: _media[index],
-                    onRemove: () => _removeMedia(index),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(22, 12, 22, 14),
-          decoration: BoxDecoration(
-            color: AppColors.background,
-            border: const Border(top: BorderSide(color: AppColors.border)),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: double.infinity,
-                height: 54,
-                child: FilledButton.icon(
-                  onPressed: _isPicking || _isSubmitting ? null : _submit,
-                  icon: _isSubmitting
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: AppColors.surface,
-                          ),
-                        )
-                      : const Icon(Icons.send_rounded, size: 18),
-                  label: Text(
-                    _isSubmitting ? 'Saving feedback…' : 'Submit report',
-                  ),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: AppColors.surface,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    textStyle: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 2),
-              TextButton(
-                onPressed: _isPicking || _isSubmitting
-                    ? null
-                    : () => _submit(skipMedia: true),
-                child: const Text('Continue without media'),
-              ),
-            ],
-          ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
