@@ -1,11 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
 import '../model/feedback_model.dart';
 import '../model/user_profile.dart';
-import 'home_screen.dart';
+import 'user_details_screen.dart';
 
-class ThankYouScreen extends StatelessWidget {
+class ThankYouScreen extends StatefulWidget {
   const ThankYouScreen({
     super.key,
     required this.feedback,
@@ -16,8 +18,35 @@ class ThankYouScreen extends StatelessWidget {
   final UserProfile userProfile;
 
   @override
+  State<ThankYouScreen> createState() => _ThankYouScreenState();
+}
+
+class _ThankYouScreenState extends State<ThankYouScreen> {
+  Timer? _redirectTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _redirectTimer = Timer(const Duration(seconds: 3), () {
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute<void>(
+          builder: (_) => const UserDetailsScreen(),
+        ),
+        (route) => false,
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _redirectTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final firstName = userProfile.fullName.trim().split(' ').first;
+    final firstName = widget.userProfile.fullName.trim().split(' ').first;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -55,38 +84,9 @@ class ThankYouScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 24),
-                    _SubmittedReportCard(feedback: feedback),
-                    const SizedBox(height: 28),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 56,
-                      child: FilledButton.icon(
-                        onPressed: () {
-                          Navigator.of(context).pushAndRemoveUntil(
-                            MaterialPageRoute<void>(
-                              builder: (_) => HomeScreen(
-                                feedbacks: [feedback],
-                                userProfile: userProfile,
-                              ),
-                            ),
-                            (route) => false,
-                          );
-                        },
-                        icon: const Icon(Icons.arrow_forward_rounded, size: 19),
-                        label: const Text('View feedback list'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: AppColors.surface,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          textStyle: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
+                    _SubmittedReportCard(feedback: widget.feedback),
+                    const SizedBox(height: 22),
+                    const _RedirectMessage(),
                   ],
                 ),
               ),
@@ -96,6 +96,33 @@ class ThankYouScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class _RedirectMessage extends StatelessWidget {
+  const _RedirectMessage();
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: AppColors.primary,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            'Starting a new feedback entry…',
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 13,
+            ),
+          ),
+        ],
+      );
 }
 
 class _SuccessIllustration extends StatelessWidget {
