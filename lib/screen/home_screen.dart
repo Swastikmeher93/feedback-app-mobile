@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../bloc/feedback/feedback_bloc.dart';
 import '../constants/app_colors.dart';
 import '../model/feedback_model.dart';
 import '../model/user_profile.dart';
@@ -14,65 +16,85 @@ class HomeScreen extends StatelessWidget {
     this.userProfile,
   });
 
-  /// Pass submitted feedback here. If omitted, the screen displays a preview.
+  /// Optional list override; when omitted, feedback is loaded from SQLite via BLoC.
   final List<FeedbackModel>? feedbacks;
   final ValueChanged<FeedbackModel>? onFeedbackTap;
   final UserProfile? userProfile;
 
   @override
   Widget build(BuildContext context) {
-    final items = feedbacks ?? _previewFeedbacks;
-    final hasFeedback = items.isNotEmpty;
+    return BlocBuilder<FeedbackBloc, FeedbackState>(
+      builder: (context, state) {
+        final items = feedbacks ?? state.feedbacks;
+        final hasFeedback = items.isNotEmpty;
+        final isLoading =
+            feedbacks == null &&
+            state.status == FeedbackStatus.loading &&
+            items.isEmpty;
+        final hasLoadError =
+            feedbacks == null &&
+            state.status == FeedbackStatus.loadFailure &&
+            items.isEmpty;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Feedback',
-          style: TextStyle(fontWeight: FontWeight.w700),
-        ),
-        centerTitle: false,
-      ),
-      body: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-        itemCount: hasFeedback ? items.length + 1 : 2,
-        itemBuilder: (context, index) {
-          if (index == 0) {
-            return _ListHeading(
-              isPreview: feedbacks == null,
-              userName: userProfile?.fullName,
-            );
-          }
-          if (!hasFeedback) return const _EmptyFeedbackState();
-
-          final item = items[index - 1];
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: FeedbackCard(
-              feedback: item,
-              onTap: () {
-                if (onFeedbackTap != null) {
-                  onFeedbackTap!(item);
-                  return;
-                }
-
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => FeedbackDetailScreen(feedback: item),
-                  ),
-                );
-              },
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text(
+              'Feedback',
+              style: TextStyle(fontWeight: FontWeight.w700),
             ),
-          );
-        },
-      ),
+            centerTitle: false,
+          ),
+          body: isLoading
+              ? const Center(
+                  child: CircularProgressIndicator(color: AppColors.primary),
+                )
+              : hasLoadError
+              ? _LoadErrorState(
+                  message: state.errorMessage ?? 'Could not load feedback.',
+                  onRetry: () => context.read<FeedbackBloc>().add(
+                    const FeedbackLoadRequested(),
+                  ),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+                  itemCount: hasFeedback ? items.length + 1 : 2,
+                  itemBuilder: (context, index) {
+                    if (index == 0) {
+                      return _ListHeading(userName: userProfile?.fullName);
+                    }
+                    if (!hasFeedback) return const _EmptyFeedbackState();
+
+                    final item = items[index - 1];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: FeedbackCard(
+                        feedback: item,
+                        onTap: () {
+                          if (onFeedbackTap != null) {
+                            onFeedbackTap!(item);
+                            return;
+                          }
+
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  FeedbackDetailScreen(feedback: item),
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  },
+                ),
+        );
+      },
     );
   }
 }
 
 class _ListHeading extends StatelessWidget {
-  const _ListHeading({required this.isPreview, this.userName});
+  const _ListHeading({this.userName});
 
-  final bool isPreview;
   final String? userName;
 
   @override
@@ -85,8 +107,6 @@ class _ListHeading extends StatelessWidget {
           Text(
             userName != null
                 ? 'Welcome, ${userName!.split(' ').first}'
-                : isPreview
-                ? 'Feedback card preview'
                 : 'Recent submissions',
             style: const TextStyle(
               color: AppColors.textPrimary,
@@ -97,9 +117,7 @@ class _ListHeading extends StatelessWidget {
           ),
           SizedBox(height: 5),
           Text(
-            isPreview
-                ? 'Example submission. Pass real feedback to replace it.'
-                : 'Feedback shared by your community',
+            'Your saved feedback and reports',
             style: const TextStyle(
               color: AppColors.textSecondary,
               fontSize: 14,
@@ -111,25 +129,41 @@ class _ListHeading extends StatelessWidget {
   }
 }
 
-const _previewFeedbacks = <FeedbackModel>[
-  FeedbackModel(
-    name: 'Sample User',
-    email: 'sample@example.com',
-    contactNumber: '+1 555 0100',
-    feedback: 'Make ideas easier to follow',
-    description: 'It would be helpful to see updates after submitting feedback and attach a quick photo or video.',
-    attachments: [
-      FeedbackAttachmentModel(
-        fileName: 'idea-photo.jpg',
-        type: AttachmentType.image,
+class _LoadErrorState extends StatelessWidget {
+  const _LoadErrorState({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(28),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.cloud_off_rounded,
+            size: 40,
+            color: AppColors.primary,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh_rounded),
+            label: const Text('Try again'),
+          ),
+        ],
       ),
-      FeedbackAttachmentModel(
-        fileName: 'walkthrough.mp4',
-        type: AttachmentType.video,
-      ),
-    ],
-  ),
-];
+    ),
+  );
+}
 
 class _EmptyFeedbackState extends StatelessWidget {
   const _EmptyFeedbackState();
