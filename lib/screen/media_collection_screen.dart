@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../constants/app_colors.dart';
 import '../model/feedback_model.dart';
 import '../model/user_profile.dart';
+import '../services/feedback_database_service.dart';
 import 'thank_you_screen.dart';
 
 class MediaCollectionScreen extends StatefulWidget {
@@ -30,6 +31,7 @@ class _MediaCollectionScreenState extends State<MediaCollectionScreen> {
   final _picker = ImagePicker();
   final List<_PickedMedia> _media = [];
   bool _isPicking = false;
+  bool _isSubmitting = false;
 
   bool get _atAttachmentLimit => _media.length >= _maxAttachments;
 
@@ -89,7 +91,10 @@ class _MediaCollectionScreenState extends State<MediaCollectionScreen> {
     setState(() => _media.removeAt(index));
   }
 
-  void _submit({bool skipMedia = false}) {
+  Future<void> _submit({bool skipMedia = false}) async {
+    if (_isSubmitting) return;
+    setState(() => _isSubmitting = true);
+
     final profile = widget.userProfile;
     final selectedMedia = skipMedia ? const <_PickedMedia>[] : _media;
     final report = FeedbackModel(
@@ -111,15 +116,28 @@ class _MediaCollectionScreenState extends State<MediaCollectionScreen> {
       createdAt: DateTime.now(),
     );
 
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(
-        builder: (_) => ThankYouScreen(
-          feedback: report,
-          userProfile: profile,
+    try {
+      final savedReport = await FeedbackDatabaseService.instance.saveFeedback(
+        report,
+      );
+      if (!mounted) return;
+
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              ThankYouScreen(feedback: savedReport, userProfile: profile),
         ),
-      ),
-      (route) => false,
-    );
+        (route) => false,
+      );
+    } catch (_) {
+      if (mounted) {
+        _showMessage(
+          'Could not save feedback on this device. Please try again.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
   }
 
   @override
@@ -258,9 +276,20 @@ class _MediaCollectionScreenState extends State<MediaCollectionScreen> {
                 width: double.infinity,
                 height: 54,
                 child: FilledButton.icon(
-                  onPressed: _isPicking ? null : _submit,
-                  icon: const Icon(Icons.send_rounded, size: 18),
-                  label: const Text('Submit report'),
+                  onPressed: _isPicking || _isSubmitting ? null : _submit,
+                  icon: _isSubmitting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.surface,
+                          ),
+                        )
+                      : const Icon(Icons.send_rounded, size: 18),
+                  label: Text(
+                    _isSubmitting ? 'Saving feedback…' : 'Submit report',
+                  ),
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: AppColors.surface,
@@ -276,7 +305,9 @@ class _MediaCollectionScreenState extends State<MediaCollectionScreen> {
               ),
               const SizedBox(height: 2),
               TextButton(
-                onPressed: _isPicking ? null : () => _submit(skipMedia: true),
+                onPressed: _isPicking || _isSubmitting
+                    ? null
+                    : () => _submit(skipMedia: true),
                 child: const Text('Continue without media'),
               ),
             ],
