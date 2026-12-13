@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../bloc/auth/auth_bloc.dart';
 import '../constants/app_colors.dart';
 import 'user_details_screen.dart';
 
@@ -12,97 +15,142 @@ class SignInScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _paper,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(28, 28, 28, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _BrandMark(),
-                    SizedBox(height: constraints.maxHeight < 700 ? 42 : 72),
-                    const _FeedbackIllustration(),
-                    const SizedBox(height: 38),
-                    const Text(
-                      'Make your\nvoice count.',
-                      style: TextStyle(
-                        color: _ink,
-                        fontSize: 42,
-                        height: 1.08,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -1.5,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    const Text(
-                      'Sign in to share feedback, track your ideas, and help us make things better.',
-                      style: TextStyle(
-                        color: AppColors.textSoft,
-                        fontSize: 16,
-                        height: 1.55,
-                      ),
-                    ),
-                    const SizedBox(height: 32),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 58,
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.of(context).pushReplacement(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const UserDetailsScreen(),
+    return BlocConsumer<AuthBloc, AuthState>(
+      listenWhen: (previous, current) => previous.status != current.status,
+      listener: (context, state) {
+        if (state.status == AuthStatus.signedIn) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute<void>(
+              builder: (_) => UserDetailsScreen(
+                initialFullName: state.fullName,
+                initialEmail: state.email,
+              ),
+            ),
+          );
+        } else if (state.status == AuthStatus.failure) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text(
+                  kDebugMode && state.debugMessage != null
+                      ? '${state.errorMessage ?? 'Could not sign in with Google.'} (${state.debugMessage})'
+                      : state.errorMessage ?? 'Could not sign in with Google.',
+                ),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+        }
+      },
+      builder: (context, state) {
+        final isSigningIn = state.status == AuthStatus.signingIn;
+        return Scaffold(
+          backgroundColor: _paper,
+          body: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(28, 28, 28, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _BrandMark(),
+                        SizedBox(height: constraints.maxHeight < 700 ? 42 : 72),
+                        const _FeedbackIllustration(),
+                        const SizedBox(height: 38),
+                        const Text(
+                          'Make your\nvoice count.',
+                          style: TextStyle(
+                            color: _ink,
+                            fontSize: 42,
+                            height: 1.08,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -1.5,
                           ),
                         ),
-                        style: OutlinedButton.styleFrom(
-                          backgroundColor: AppColors.surface,
-                          foregroundColor: _ink,
-                          side: const BorderSide(color: AppColors.outline),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          textStyle: const TextStyle(
+                        const SizedBox(height: 14),
+                        const Text(
+                          'Sign in to share feedback, track your ideas, and help us make things better.',
+                          style: TextStyle(
+                            color: AppColors.textSoft,
                             fontSize: 16,
-                            fontWeight: FontWeight.w600,
+                            height: 1.55,
                           ),
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Image.network(
-                              'https://developers.google.cn/static/identity/images/g-logo.png',
-                              width: 20,
-                              height: 20,
-                              semanticLabel: 'Google',
+                        const SizedBox(height: 32),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 58,
+                          child: OutlinedButton(
+                            onPressed: isSigningIn
+                                ? null
+                                : () => context.read<AuthBloc>().add(
+                                    const GoogleSignInRequested(),
+                                  ),
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: AppColors.surface,
+                              foregroundColor: _ink,
+                              side: const BorderSide(color: AppColors.outline),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              textStyle: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
-                            SizedBox(width: 12),
-                            Text('Continue with Google'),
-                          ],
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                if (isSigningIn)
+                                  const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: AppColors.primary,
+                                    ),
+                                  )
+                                else
+                                  Image.network(
+                                    'https://developers.google.cn/static/identity/images/g-logo.png',
+                                    width: 20,
+                                    height: 20,
+                                    semanticLabel: 'Google',
+                                  ),
+                                const SizedBox(width: 12),
+                                Text(
+                                  isSigningIn
+                                      ? 'Signing in…'
+                                      : 'Continue with Google',
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    const Center(
-                      child: Text(
-                        'By continuing, you agree to our Terms of Service and Privacy Policy.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: AppColors.textSubtle,
-                          fontSize: 12,
-                          height: 1.5,
+                        const SizedBox(height: 18),
+                        const Center(
+                          child: Text(
+                            'By continuing, you agree to our Terms of Service and Privacy Policy.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: AppColors.textSubtle,
+                              fontSize: 12,
+                              height: 1.5,
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

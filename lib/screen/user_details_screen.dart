@@ -6,7 +6,10 @@ import '../model/user_profile.dart';
 import 'bug_description_screen.dart';
 
 class UserDetailsScreen extends StatefulWidget {
-  const UserDetailsScreen({super.key});
+  const UserDetailsScreen({super.key, this.initialFullName, this.initialEmail});
+
+  final String? initialFullName;
+  final String? initialEmail;
 
   @override
   State<UserDetailsScreen> createState() => _UserDetailsScreenState();
@@ -14,8 +17,12 @@ class UserDetailsScreen extends StatefulWidget {
 
 class _UserDetailsScreenState extends State<UserDetailsScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _fullNameController = TextEditingController();
-  final _emailController = TextEditingController();
+  late final _fullNameController = TextEditingController(
+    text: widget.initialFullName ?? '',
+  );
+  late final _emailController = TextEditingController(
+    text: widget.initialEmail ?? '',
+  );
   final _contactNumberController = TextEditingController();
   final _locationController = TextEditingController();
 
