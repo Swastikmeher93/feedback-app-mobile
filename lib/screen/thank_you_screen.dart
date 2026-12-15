@@ -12,10 +12,12 @@ class ThankYouScreen extends StatefulWidget {
     super.key,
     required this.feedback,
     required this.userProfile,
+    this.uploadWarningMessage,
   });
 
   final FeedbackModel feedback;
   final UserProfile userProfile;
+  final String? uploadWarningMessage;
 
   @override
   State<ThankYouScreen> createState() => _ThankYouScreenState();
@@ -30,9 +32,7 @@ class _ThankYouScreenState extends State<ThankYouScreen> {
     _redirectTimer = Timer(const Duration(seconds: 3), () {
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute<void>(
-          builder: (_) => const UserDetailsScreen(),
-        ),
+        MaterialPageRoute<void>(builder: (_) => const UserDetailsScreen()),
         (route) => false,
       );
     });
@@ -63,7 +63,9 @@ class _ThankYouScreenState extends State<ThankYouScreen> {
                     const _SuccessIllustration(),
                     const SizedBox(height: 30),
                     Text(
-                      firstName.isEmpty ? 'Thank you!' : 'Thank you, $firstName!',
+                      firstName.isEmpty
+                          ? 'Thank you!'
+                          : 'Thank you, $firstName!',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: AppColors.textPrimary,
@@ -74,11 +76,13 @@ class _ThankYouScreenState extends State<ThankYouScreen> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    const Text(
-                      'Your report has been added to your feedback list. Thanks for helping us make things better.',
+                    Text(
+                      widget.uploadWarningMessage ?? 'Your report has been saved. Thanks for helping us make things better.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: AppColors.textSecondary,
+                        color: widget.uploadWarningMessage == null
+                            ? AppColors.textSecondary
+                            : AppColors.accentRed,
                         fontSize: 15,
                         height: 1.5,
                       ),
@@ -103,26 +107,23 @@ class _RedirectMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const SizedBox(
-            width: 16,
-            height: 16,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: AppColors.primary,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Text(
-            'Starting a new feedback entry…',
-            style: TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 13,
-            ),
-          ),
-        ],
-      );
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      const SizedBox(
+        width: 16,
+        height: 16,
+        child: CircularProgressIndicator(
+          strokeWidth: 2,
+          color: AppColors.primary,
+        ),
+      ),
+      const SizedBox(width: 10),
+      Text(
+        'Starting a new feedback entry…',
+        style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+      ),
+    ],
+  );
 }
 
 class _SuccessIllustration extends StatelessWidget {
@@ -197,11 +198,8 @@ class _SuccessIllustration extends StatelessWidget {
     );
   }
 
-  static Widget _sparkle(IconData icon, Color color) => Icon(
-        icon,
-        color: color,
-        size: 25,
-      );
+  static Widget _sparkle(IconData icon, Color color) =>
+      Icon(icon, color: color, size: 25);
 }
 
 class _SubmittedReportCard extends StatelessWidget {

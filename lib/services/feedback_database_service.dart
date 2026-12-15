@@ -126,6 +126,44 @@ class FeedbackDatabaseService {
     );
   }
 
+  /// Updates attachment metadata after remote uploads while keeping local paths.
+  Future<void> updateFeedbackAttachments(
+    String feedbackId,
+    List<FeedbackAttachmentModel> attachments,
+  ) async {
+    final db = await _db;
+    await db.transaction((txn) async {
+      final savedFeedback = await txn.query(
+        _feedbackTable,
+        columns: ['id'],
+        where: 'id = ?',
+        whereArgs: [feedbackId],
+        limit: 1,
+      );
+      if (savedFeedback.isEmpty) {
+        throw StateError('Feedback record $feedbackId was not found.');
+      }
+
+      await txn.delete(
+        _attachmentsTable,
+        where: 'feedback_id = ?',
+        whereArgs: [feedbackId],
+      );
+      for (final attachment in attachments) {
+        await txn.insert(_attachmentsTable, {
+          'feedback_id': feedbackId,
+          'file_name': attachment.fileName,
+          'type': attachment.type.name,
+          'download_url': attachment.downloadUrl,
+          'storage_path': attachment.storagePath,
+          'mime_type': attachment.mimeType,
+          'size_bytes': attachment.sizeBytes,
+          'local_path': attachment.localPath,
+        });
+      }
+    });
+  }
+
   /// Returns all locally stored reports, newest first.
   Future<List<FeedbackModel>> getAllFeedback() async {
     final db = await _db;
