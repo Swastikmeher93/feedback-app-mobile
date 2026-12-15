@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
 import '../model/user_profile.dart';
+import '../widgets/animated_press_scale.dart';
+import '../widgets/feedback_step_indicator.dart';
 import 'media_collection_screen.dart';
 
 class BugDescriptionScreen extends StatefulWidget {
@@ -43,7 +45,16 @@ class _BugDescriptionScreenState extends State<BugDescriptionScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Create a bug report')),
+      appBar: AppBar(
+        title: const FeedbackStepAppBarTitle(
+          title: 'Create a bug report',
+          currentStep: 2,
+        ),
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(20),
+          child: FeedbackStepIndicator(currentStep: 2),
+        ),
+      ),
       body: SafeArea(
         child: Form(
           key: _formKey,
@@ -163,19 +174,21 @@ class _BugDescriptionScreenState extends State<BugDescriptionScreen> {
               const SizedBox(height: 24),
               SizedBox(
                 height: 56,
-                child: FilledButton.icon(
-                  onPressed: _submit,
-                  icon: const Icon(Icons.send_rounded, size: 18),
-                  label: const Text('Submit bug report'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: AppColors.surface,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    textStyle: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
+                child: AnimatedPressScale(
+                  child: FilledButton.icon(
+                    onPressed: _submit,
+                    icon: const Icon(Icons.send_rounded, size: 18),
+                    label: const Text('Submit bug report'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: AppColors.surface,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),

@@ -8,6 +8,8 @@ import '../bloc/feedback/feedback_bloc.dart';
 import '../constants/app_colors.dart';
 import '../model/feedback_model.dart';
 import '../model/user_profile.dart';
+import '../widgets/animated_press_scale.dart';
+import '../widgets/feedback_step_indicator.dart';
 import 'thank_you_screen.dart';
 
 class MediaCollectionScreen extends StatefulWidget {
@@ -141,13 +143,21 @@ class _MediaCollectionScreenState extends State<MediaCollectionScreen> {
         final isSubmitting = state.status == FeedbackStatus.submitting;
         return Scaffold(
           backgroundColor: AppColors.background,
-          appBar: AppBar(title: const Text('Add evidence')),
+          appBar: AppBar(
+            title: const FeedbackStepAppBarTitle(
+              title: 'Add evidence',
+              currentStep: 3,
+            ),
+            bottom: const PreferredSize(
+              preferredSize: Size.fromHeight(20),
+              child: FeedbackStepIndicator(currentStep: 3),
+            ),
+          ),
           body: SafeArea(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
               children: [
-                const _StepProgress(),
-                const SizedBox(height: 22),
+                const SizedBox(height: 8),
                 const Text(
                   'Show us what happened',
                   style: TextStyle(
@@ -277,44 +287,50 @@ class _MediaCollectionScreenState extends State<MediaCollectionScreen> {
                   SizedBox(
                     width: double.infinity,
                     height: 54,
-                    child: FilledButton.icon(
-                      onPressed: _isPicking || isSubmitting ? null : _submit,
-                      icon: isSubmitting
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: AppColors.surface,
-                              ),
-                            )
-                          : const Icon(Icons.send_rounded, size: 18),
-                      label: Text(
-                        isSubmitting
-                            ? _media.isEmpty
-                                  ? 'Saving feedback…'
-                                  : 'Saving & uploading…'
-                            : 'Submit report',
-                      ),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: AppColors.surface,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                    child: AnimatedPressScale(
+                      enabled: !_isPicking && !isSubmitting,
+                      child: FilledButton.icon(
+                        onPressed: _isPicking || isSubmitting ? null : _submit,
+                        icon: isSubmitting
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: AppColors.surface,
+                                ),
+                              )
+                            : const Icon(Icons.send_rounded, size: 18),
+                        label: Text(
+                          isSubmitting
+                              ? _media.isEmpty
+                                    ? 'Saving feedback…'
+                                    : 'Saving & uploading…'
+                              : 'Submit report',
                         ),
-                        textStyle: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: AppColors.surface,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          textStyle: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),
                   ),
                   const SizedBox(height: 2),
-                  TextButton(
-                    onPressed: _isPicking || isSubmitting
-                        ? null
-                        : () => _submit(skipMedia: true),
-                    child: const Text('Continue without media'),
+                  AnimatedPressScale(
+                    enabled: !_isPicking && !isSubmitting,
+                    child: TextButton(
+                      onPressed: _isPicking || isSubmitting
+                          ? null
+                          : () => _submit(skipMedia: true),
+                      child: const Text('Continue without media'),
+                    ),
                   ),
                 ],
               ),
@@ -333,46 +349,6 @@ class _PickedMedia {
   final XFile file;
   final AttachmentType type;
   final Future<Uint8List>? previewBytes;
-}
-
-class _StepProgress extends StatelessWidget {
-  const _StepProgress();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-          decoration: BoxDecoration(
-            color: AppColors.primarySurface,
-            borderRadius: BorderRadius.circular(30),
-          ),
-          child: const Text(
-            'STEP 4 OF 4',
-            style: TextStyle(
-              color: AppColors.primary,
-              fontSize: 10,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.8,
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        const Expanded(
-          child: ClipRRect(
-            borderRadius: BorderRadius.all(Radius.circular(8)),
-            child: LinearProgressIndicator(
-              value: 1,
-              minHeight: 5,
-              color: AppColors.primary,
-              backgroundColor: AppColors.border,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
 }
 
 class _ReportSummary extends StatelessWidget {
@@ -501,48 +477,51 @@ class _PickerOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onTap != null;
-    return Material(
-      color: enabled ? AppColors.surface : AppColors.primarySurface,
-      borderRadius: BorderRadius.circular(17),
-      child: InkWell(
-        onTap: onTap,
+    return AnimatedPressScale(
+      enabled: enabled,
+      child: Material(
+        color: enabled ? AppColors.surface : AppColors.primarySurface,
         borderRadius: BorderRadius.circular(17),
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(17),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: AppColors.primarySurface,
-                  borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(17),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(17),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: AppColors.primarySurface,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, color: AppColors.primary, size: 20),
                 ),
-                child: Icon(icon, color: AppColors.primary, size: 20),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                title,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
+                const SizedBox(height: 12),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                subtitle,
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 11,
+                const SizedBox(height: 3),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 11,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -649,14 +628,16 @@ class _MediaTile extends StatelessWidget {
               ],
             ),
           ),
-          IconButton.filledTonal(
-            onPressed: onRemove,
-            tooltip: 'Remove attachment',
-            icon: const Icon(Icons.close_rounded, size: 18),
-            style: IconButton.styleFrom(
-              foregroundColor: AppColors.textMuted,
-              backgroundColor: AppColors.background,
-              minimumSize: const Size(36, 36),
+          AnimatedPressScale(
+            child: IconButton.filledTonal(
+              onPressed: onRemove,
+              tooltip: 'Remove attachment',
+              icon: const Icon(Icons.close_rounded, size: 18),
+              style: IconButton.styleFrom(
+                foregroundColor: AppColors.textMuted,
+                backgroundColor: AppColors.background,
+                minimumSize: const Size(36, 36),
+              ),
             ),
           ),
         ],

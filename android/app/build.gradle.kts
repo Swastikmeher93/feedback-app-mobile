@@ -39,6 +39,11 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+
+}
+
+dependencies {
+    implementation("androidx.appcompat:appcompat:1.8.0")
 }
 
 kotlin {

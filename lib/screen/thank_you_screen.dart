@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../model/feedback_model.dart';
 import '../model/user_profile.dart';
-import 'user_details_screen.dart';
+import 'home_screen.dart';
 
 class ThankYouScreen extends StatefulWidget {
   const ThankYouScreen({
@@ -32,7 +32,9 @@ class _ThankYouScreenState extends State<ThankYouScreen> {
     _redirectTimer = Timer(const Duration(seconds: 3), () {
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute<void>(builder: (_) => const UserDetailsScreen()),
+        MaterialPageRoute<void>(
+          builder: (_) => HomeScreen(userProfile: widget.userProfile),
+        ),
         (route) => false,
       );
     });

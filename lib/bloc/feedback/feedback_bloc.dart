@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../model/feedback_model.dart';
 import '../../services/cloudinary_upload_service.dart';
+import '../../services/device_info_service.dart';
 import '../../services/feedback_database_service.dart';
 import 'feedback_event.dart';
 import 'feedback_state.dart';
@@ -11,14 +12,18 @@ export 'feedback_event.dart';
 export 'feedback_state.dart';
 
 class FeedbackBloc extends Bloc<FeedbackEvent, FeedbackState> {
-  FeedbackBloc({required this.database, required this.cloudinary})
-    : super(const FeedbackState()) {
+  FeedbackBloc({
+    required this.database,
+    required this.cloudinary,
+    required this.deviceInfo,
+  }) : super(const FeedbackState()) {
     on<FeedbackLoadRequested>(_onLoadRequested);
     on<FeedbackSubmitRequested>(_onSubmitRequested);
   }
 
   final FeedbackDatabaseService database;
   final CloudinaryUploadService cloudinary;
+  final DeviceInfoService deviceInfo;
 
   Future<void> _onLoadRequested(
     FeedbackLoadRequested event,
@@ -58,7 +63,20 @@ class FeedbackBloc extends Bloc<FeedbackEvent, FeedbackState> {
       ),
     );
     try {
-      final savedFeedback = await database.saveFeedback(event.feedback);
+      final userDevice = await deviceInfo.getDeviceSummary();
+      final submittedFeedback = FeedbackModel(
+        id: event.feedback.id,
+        name: event.feedback.name,
+        email: event.feedback.email,
+        contactNumber: event.feedback.contactNumber,
+        location: event.feedback.location,
+        feedback: event.feedback.feedback,
+        description: event.feedback.description,
+        userDevice: userDevice,
+        attachments: event.feedback.attachments,
+        createdAt: event.feedback.createdAt,
+      );
+      final savedFeedback = await database.saveFeedback(submittedFeedback);
       var feedbackForUi = savedFeedback;
       String? uploadWarning;
 
@@ -135,6 +153,7 @@ class FeedbackBloc extends Bloc<FeedbackEvent, FeedbackState> {
     location: feedback.location,
     feedback: feedback.feedback,
     description: feedback.description,
+    userDevice: feedback.userDevice,
     attachments: attachments,
     createdAt: feedback.createdAt,
   );

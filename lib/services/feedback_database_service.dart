@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
@@ -11,14 +12,13 @@ import '../model/feedback_model.dart';
 /// Call [getPendingFeedback] from the future sync worker, upload each item,
 /// then call [markSynced] after the server confirms the upload.
 class FeedbackDatabaseService {
-  FeedbackDatabaseService._();
-
-  static final FeedbackDatabaseService instance = FeedbackDatabaseService._();
+  FeedbackDatabaseService();
 
   static const _databaseName = 'feedback_app.db';
-  static const _databaseVersion = 1;
+  static const _databaseVersion = 3;
   static const _feedbackTable = 'feedback';
   static const _attachmentsTable = 'feedback_attachments';
+  static const _settingsTable = 'app_settings';
 
   Database? _database;
 
@@ -32,6 +32,22 @@ class FeedbackDatabaseService {
       databasePath,
       version: _databaseVersion,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute(
+            "ALTER TABLE $_feedbackTable "
+            "ADD COLUMN user_device TEXT NOT NULL DEFAULT ''",
+          );
+        }
+        if (oldVersion < 3) {
+          await db.execute('''
+            CREATE TABLE $_settingsTable (
+              key TEXT PRIMARY KEY,
+              value TEXT NOT NULL
+            )
+          ''');
+        }
+      },
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE $_feedbackTable (
@@ -42,6 +58,7 @@ class FeedbackDatabaseService {
             location TEXT NOT NULL,
             feedback TEXT NOT NULL,
             description TEXT NOT NULL,
+            user_device TEXT NOT NULL DEFAULT '',
             created_at TEXT NOT NULL,
             sync_status TEXT NOT NULL DEFAULT 'pending',
             remote_id TEXT,
@@ -67,6 +84,12 @@ class FeedbackDatabaseService {
           'CREATE INDEX idx_feedback_sync_status '
           'ON $_feedbackTable(sync_status, created_at)',
         );
+        await db.execute('''
+          CREATE TABLE $_settingsTable (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+          )
+        ''');
       },
     );
   }
@@ -88,6 +111,7 @@ class FeedbackDatabaseService {
         'location': feedback.location,
         'feedback': feedback.feedback,
         'description': feedback.description,
+        'user_device': feedback.userDevice,
         'created_at': createdAt.toIso8601String(),
         'sync_status': 'pending',
         'remote_id': null,
@@ -113,7 +137,7 @@ class FeedbackDatabaseService {
       }
     });
 
-    return FeedbackModel(
+    final savedFeedback = FeedbackModel(
       id: id,
       name: feedback.name,
       email: feedback.email,
@@ -121,9 +145,92 @@ class FeedbackDatabaseService {
       location: feedback.location,
       feedback: feedback.feedback,
       description: feedback.description,
+      userDevice: feedback.userDevice,
       attachments: attachments,
       createdAt: createdAt,
     );
+    _printFeedbackTable(savedFeedback);
+    return savedFeedback;
+  }
+
+  void _printFeedbackTable(FeedbackModel feedback) {
+    const labelWidth = 18;
+    const valueWidth = 72;
+    final rows = <MapEntry<String, String>>[
+      MapEntry('ID', feedback.id ?? ''),
+      MapEntry('Name', feedback.name),
+      MapEntry('Email', feedback.email),
+      MapEntry('Contact number', feedback.contactNumber),
+      MapEntry('Location', feedback.location),
+      MapEntry('Feedback', feedback.feedback),
+      MapEntry('Description', feedback.description),
+      MapEntry('User device', feedback.userDevice),
+      MapEntry('Created at', feedback.createdAt?.toIso8601String() ?? ''),
+      MapEntry('Sync status', 'pending'),
+      if (feedback.attachments.isEmpty) const MapEntry('Media URL', ''),
+      for (var i = 0; i < feedback.attachments.length; i++) ...[
+        MapEntry(
+          'Media ${i + 1}',
+          [
+            feedback.attachments[i].type.name,
+            feedback.attachments[i].fileName,
+            if (feedback.attachments[i].mimeType case final mimeType?)
+              'type: $mimeType',
+            if (feedback.attachments[i].sizeBytes case final sizeBytes?)
+              'size: $sizeBytes bytes',
+            if (feedback.attachments[i].localPath case final localPath?)
+              'path: $localPath',
+          ].join(' | '),
+        ),
+        MapEntry(
+          'Media URL ${i + 1}',
+          feedback.attachments[i].downloadUrl ?? '',
+        ),
+      ],
+    ];
+    final border = '+${'-' * (labelWidth + 2)}+${'-' * (valueWidth + 2)}+';
+    final output = <String>[
+      '[SQLite] Feedback saved',
+      border,
+      _tableRow('FIELD', 'VALUE', labelWidth, valueWidth),
+      border,
+    ];
+
+    for (final row in rows) {
+      final valueLines = _wrapTableValue(row.value, valueWidth);
+      for (var i = 0; i < valueLines.length; i++) {
+        output.add(
+          _tableRow(
+            i == 0 ? row.key : '',
+            valueLines[i],
+            labelWidth,
+            valueWidth,
+          ),
+        );
+      }
+      output.add(border);
+    }
+
+    debugPrint(output.join('\n'));
+  }
+
+  String _tableRow(String label, String value, int labelWidth, int valueWidth) {
+    return '| ${label.padRight(labelWidth)} | ${value.padRight(valueWidth)} |';
+  }
+
+  List<String> _wrapTableValue(String value, int width) {
+    final lines = <String>[];
+    for (final line in value.isEmpty ? [''] : value.split('\n')) {
+      final runes = line.runes.toList(growable: false);
+      if (runes.isEmpty) {
+        lines.add('');
+        continue;
+      }
+      for (var start = 0; start < runes.length; start += width) {
+        lines.add(String.fromCharCodes(runes.skip(start).take(width)));
+      }
+    }
+    return lines;
   }
 
   /// Updates attachment metadata after remote uploads while keeping local paths.
@@ -162,6 +269,9 @@ class FeedbackDatabaseService {
         });
       }
     });
+
+    final updatedFeedback = await getFeedback(feedbackId);
+    if (updatedFeedback != null) _printFeedbackTable(updatedFeedback);
   }
 
   /// Returns all locally stored reports, newest first.
@@ -169,6 +279,26 @@ class FeedbackDatabaseService {
     final db = await _db;
     final rows = await db.query(_feedbackTable, orderBy: 'created_at DESC');
     return _readFeedbackRows(db, rows);
+  }
+
+  Future<bool> getBooleanSetting(String key) async {
+    final db = await _db;
+    final rows = await db.query(
+      _settingsTable,
+      columns: ['value'],
+      where: 'key = ?',
+      whereArgs: [key],
+      limit: 1,
+    );
+    return rows.isNotEmpty && rows.first['value'] == 'true';
+  }
+
+  Future<void> setBooleanSetting(String key, bool value) async {
+    final db = await _db;
+    await db.insert(_settingsTable, {
+      'key': key,
+      'value': value ? 'true' : 'false',
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   /// Returns unsynced reports in submission order for an offline sync worker.
@@ -259,6 +389,7 @@ class FeedbackDatabaseService {
           location: row['location'] as String? ?? '',
           feedback: row['feedback'] as String? ?? '',
           description: row['description'] as String? ?? '',
+          userDevice: row['user_device'] as String? ?? '',
           createdAt: DateTime.tryParse(row['created_at'] as String? ?? ''),
           attachments: attachmentRows
               .map(
