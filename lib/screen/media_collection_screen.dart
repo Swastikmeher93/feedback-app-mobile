@@ -128,6 +128,7 @@ class _MediaCollectionScreenState extends State<MediaCollectionScreen> {
               builder: (_) => ThankYouScreen(
                 feedback: state.submittedFeedback!,
                 userProfile: widget.userProfile,
+                uploadWarningMessage: state.uploadWarningMessage,
               ),
             ),
             (route) => false,
@@ -289,7 +290,11 @@ class _MediaCollectionScreenState extends State<MediaCollectionScreen> {
                             )
                           : const Icon(Icons.send_rounded, size: 18),
                       label: Text(
-                        isSubmitting ? 'Saving feedback…' : 'Submit report',
+                        isSubmitting
+                            ? _media.isEmpty
+                                  ? 'Saving feedback…'
+                                  : 'Saving & uploading…'
+                            : 'Submit report',
                       ),
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.primary,

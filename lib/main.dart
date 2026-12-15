@@ -6,6 +6,7 @@ import 'bloc/auth/auth_bloc.dart';
 import 'bloc/feedback/feedback_bloc.dart';
 import 'constants/app_theme.dart';
 import 'firebase_options.dart';
+import 'services/cloudinary_upload_service.dart';
 import 'services/feedback_database_service.dart';
 import 'services/google_auth_service.dart';
 import 'screen/signin_screen.dart';
@@ -20,9 +21,10 @@ Future<void> main() async {
           create: (_) => AuthBloc(authService: GoogleAuthService.instance),
         ),
         BlocProvider(
-          create: (_) =>
-              FeedbackBloc(database: FeedbackDatabaseService.instance)
-                ..add(const FeedbackLoadRequested()),
+          create: (_) => FeedbackBloc(
+            database: FeedbackDatabaseService.instance,
+            cloudinary: CloudinaryUploadService.instance,
+          )..add(const FeedbackLoadRequested()),
         ),
       ],
       child: const MyApp(),
