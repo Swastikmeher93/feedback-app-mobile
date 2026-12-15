@@ -5,10 +5,16 @@ import '../bloc/feedback/feedback_bloc.dart';
 import '../constants/app_colors.dart';
 import '../model/feedback_model.dart';
 import '../model/user_profile.dart';
+import '../widgets/animated_press_scale.dart';
+import '../services/feedback_csv_export_service.dart';
+import '../services/feedback_database_service.dart';
 import 'feedback_detail_screen.dart';
+import 'user_details_screen.dart';
 import '../widgets/feedback_card.dart';
+import '../di/service_locator.dart';
+import '../widgets/first_run_tour.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     this.feedbacks,
@@ -22,17 +28,52 @@ class HomeScreen extends StatelessWidget {
   final UserProfile? userProfile;
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  String get _tourCompletedKey =>
+      'home_tour_completed_${widget.userProfile?.email.toLowerCase() ?? 'anonymous'}';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showTourIfNeeded());
+  }
+
+  Future<void> _showTourIfNeeded() async {
+    final database = getIt<FeedbackDatabaseService>();
+    if (await database.getBooleanSetting(_tourCompletedKey)) return;
+    if (!mounted) return;
+    await _showTour();
+  }
+
+  Future<void> _showTour() async {
+    final didClose = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const FirstRunTour(),
+    );
+    if (didClose == true) {
+      await getIt<FeedbackDatabaseService>().setBooleanSetting(
+        _tourCompletedKey,
+        true,
+      );
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return BlocBuilder<FeedbackBloc, FeedbackState>(
       builder: (context, state) {
-        final items = feedbacks ?? state.feedbacks;
+        final items = widget.feedbacks ?? state.feedbacks;
         final hasFeedback = items.isNotEmpty;
         final isLoading =
-            feedbacks == null &&
+            widget.feedbacks == null &&
             state.status == FeedbackStatus.loading &&
             items.isEmpty;
         final hasLoadError =
-            feedbacks == null &&
+            widget.feedbacks == null &&
             state.status == FeedbackStatus.loadFailure &&
             items.isEmpty;
 
@@ -43,6 +84,35 @@ class HomeScreen extends StatelessWidget {
               style: TextStyle(fontWeight: FontWeight.w700),
             ),
             centerTitle: false,
+            actions: [
+              AnimatedPressScale(
+                child: IconButton(
+                  tooltip: 'Show app guide',
+                  onPressed: () => _showTour(),
+                  icon: const Icon(Icons.help_outline_rounded),
+                ),
+              ),
+              if (hasFeedback)
+                AnimatedPressScale(
+                  child: IconButton(
+                    tooltip: 'Export feedback as CSV',
+                    onPressed: () => _exportFeedbackCsv(context, items),
+                    icon: const Icon(Icons.download_rounded),
+                  ),
+                ),
+            ],
+          ),
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => UserDetailsScreen(
+                  initialFullName: widget.userProfile?.fullName,
+                  initialEmail: widget.userProfile?.email,
+                ),
+              ),
+            ),
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Submit feedback'),
           ),
           body: isLoading
               ? const Center(
@@ -60,7 +130,9 @@ class HomeScreen extends StatelessWidget {
                   itemCount: hasFeedback ? items.length + 1 : 2,
                   itemBuilder: (context, index) {
                     if (index == 0) {
-                      return _ListHeading(userName: userProfile?.fullName);
+                      return _ListHeading(
+                        userName: widget.userProfile?.fullName,
+                      );
                     }
                     if (!hasFeedback) return const _EmptyFeedbackState();
 
@@ -70,8 +142,8 @@ class HomeScreen extends StatelessWidget {
                       child: FeedbackCard(
                         feedback: item,
                         onTap: () {
-                          if (onFeedbackTap != null) {
-                            onFeedbackTap!(item);
+                          if (widget.onFeedbackTap != null) {
+                            widget.onFeedbackTap!(item);
                             return;
                           }
 
@@ -89,6 +161,48 @@ class HomeScreen extends StatelessWidget {
         );
       },
     );
+  }
+
+  Future<void> _exportFeedbackCsv(
+    BuildContext context,
+    List<FeedbackModel> items,
+  ) async {
+    try {
+      final savedFile = await getIt<FeedbackCsvExportService>().saveFeedback(
+        items,
+      );
+      if (!context.mounted || savedFile == null) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Feedback CSV saved.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    } on CsvExportAuthenticationException {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Authentication was canceled or unavailable. CSV was not saved.',
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Could not save the feedback CSV.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    }
   }
 }
 
@@ -154,10 +268,12 @@ class _LoadErrorState extends StatelessWidget {
             style: const TextStyle(color: AppColors.textSecondary),
           ),
           const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: onRetry,
-            icon: const Icon(Icons.refresh_rounded),
-            label: const Text('Try again'),
+          AnimatedPressScale(
+            child: OutlinedButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Try again'),
+            ),
           ),
         ],
       ),

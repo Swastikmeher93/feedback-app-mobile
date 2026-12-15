@@ -5,26 +5,21 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'bloc/auth/auth_bloc.dart';
 import 'bloc/feedback/feedback_bloc.dart';
 import 'constants/app_theme.dart';
+import 'di/service_locator.dart';
 import 'firebase_options.dart';
-import 'services/cloudinary_upload_service.dart';
-import 'services/feedback_database_service.dart';
-import 'services/google_auth_service.dart';
-import 'screen/signin_screen.dart';
+import 'screen/auth_gate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  configureDependencies();
   runApp(
     MultiBlocProvider(
       providers: [
+        BlocProvider(create: (_) => getIt<AuthBloc>()),
         BlocProvider(
-          create: (_) => AuthBloc(authService: GoogleAuthService.instance),
-        ),
-        BlocProvider(
-          create: (_) => FeedbackBloc(
-            database: FeedbackDatabaseService.instance,
-            cloudinary: CloudinaryUploadService.instance,
-          )..add(const FeedbackLoadRequested()),
+          create: (_) =>
+              getIt<FeedbackBloc>()..add(const FeedbackLoadRequested()),
         ),
       ],
       child: const MyApp(),
@@ -41,7 +36,7 @@ class MyApp extends StatelessWidget {
       title: 'Feedback',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      home: const SignInScreen(),
+      home: const AuthGate(),
     );
   }
 }

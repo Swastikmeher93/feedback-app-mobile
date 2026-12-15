@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../constants/app_colors.dart';
 import '../model/user_profile.dart';
+import '../widgets/animated_press_scale.dart';
+import '../widgets/feedback_step_indicator.dart';
 import 'bug_description_screen.dart';
 
 class UserDetailsScreen extends StatefulWidget {
@@ -71,7 +73,16 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Your details')),
+      appBar: AppBar(
+        title: const FeedbackStepAppBarTitle(
+          title: 'Your details',
+          currentStep: 1,
+        ),
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(20),
+          child: FeedbackStepIndicator(currentStep: 1),
+        ),
+      ),
       body: SafeArea(
         child: Form(
           key: _formKey,
@@ -140,20 +151,22 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
               const SizedBox(height: 28),
               SizedBox(
                 height: 56,
-                child: FilledButton(
-                  onPressed: _continue,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: AppColors.surface,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                child: AnimatedPressScale(
+                  child: FilledButton(
+                    onPressed: _continue,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: AppColors.surface,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                    textStyle: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    child: const Text('Continue to bug details'),
                   ),
-                  child: const Text('Continue to bug details'),
                 ),
               ),
             ],

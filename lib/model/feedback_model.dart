@@ -19,6 +19,7 @@ class FeedbackModel {
     this.location = '',
     required this.feedback,
     required this.description,
+    this.userDevice = '',
     this.attachments = const [],
     this.createdAt,
   });
@@ -30,6 +31,7 @@ class FeedbackModel {
   final String location;
   final String feedback;
   final String description;
+  final String userDevice;
   final List<FeedbackAttachmentModel> attachments;
   final DateTime? createdAt;
 
@@ -41,6 +43,7 @@ class FeedbackModel {
     'location': location,
     'feedback': feedback,
     'description': description,
+    'userDevice': userDevice,
     'attachments': attachments.map((attachment) => attachment.toMap()).toList(),
     'createdAt': createdAt?.toIso8601String(),
   };
@@ -53,6 +56,7 @@ class FeedbackModel {
     location: map['location'] as String? ?? '',
     feedback: map['feedback'] as String? ?? '',
     description: map['description'] as String? ?? '',
+    userDevice: map['userDevice'] as String? ?? '',
     attachments: (map['attachments'] as List<Object?>? ?? const [])
         .whereType<Map>()
         .map(

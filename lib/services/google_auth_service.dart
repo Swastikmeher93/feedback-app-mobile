@@ -4,9 +4,10 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 /// Exchanges a Google account ID token for a Firebase Authentication session.
 class GoogleAuthService {
-  GoogleAuthService._();
+  GoogleAuthService({required FirebaseAuth firebaseAuth})
+    : _firebaseAuth = firebaseAuth;
 
-  static final GoogleAuthService instance = GoogleAuthService._();
+  final FirebaseAuth _firebaseAuth;
 
   final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
   bool _isInitialized = false;
@@ -36,9 +37,7 @@ class GoogleAuthService {
     }
 
     final credential = GoogleAuthProvider.credential(idToken: idToken);
-    final userCredential = await FirebaseAuth.instance.signInWithCredential(
-      credential,
-    );
+    final userCredential = await _firebaseAuth.signInWithCredential(credential);
     if (kDebugMode) debugPrint('[Auth] Firebase Authentication succeeded.');
     return userCredential;
   }

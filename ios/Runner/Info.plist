@@ -41,6 +41,8 @@
 	<true/>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Select screenshots, images, and videos to attach to your feedback.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Verify your identity before exporting feedback data.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

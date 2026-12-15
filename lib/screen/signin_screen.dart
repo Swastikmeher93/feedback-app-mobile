@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../bloc/auth/auth_bloc.dart';
 import '../constants/app_colors.dart';
-import 'user_details_screen.dart';
+import '../widgets/animated_press_scale.dart';
 
 class SignInScreen extends StatelessWidget {
   const SignInScreen({super.key});
@@ -18,16 +18,7 @@ class SignInScreen extends StatelessWidget {
     return BlocConsumer<AuthBloc, AuthState>(
       listenWhen: (previous, current) => previous.status != current.status,
       listener: (context, state) {
-        if (state.status == AuthStatus.signedIn) {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute<void>(
-              builder: (_) => UserDetailsScreen(
-                initialFullName: state.fullName,
-                initialEmail: state.email,
-              ),
-            ),
-          );
-        } else if (state.status == AuthStatus.failure) {
+        if (state.status == AuthStatus.failure) {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
             ..showSnackBar(
@@ -83,50 +74,55 @@ class SignInScreen extends StatelessWidget {
                         SizedBox(
                           width: double.infinity,
                           height: 58,
-                          child: OutlinedButton(
-                            onPressed: isSigningIn
-                                ? null
-                                : () => context.read<AuthBloc>().add(
-                                    const GoogleSignInRequested(),
-                                  ),
-                            style: OutlinedButton.styleFrom(
-                              backgroundColor: AppColors.surface,
-                              foregroundColor: _ink,
-                              side: const BorderSide(color: AppColors.outline),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              textStyle: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                if (isSigningIn)
-                                  const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: AppColors.primary,
+                          child: AnimatedPressScale(
+                            enabled: !isSigningIn,
+                            child: OutlinedButton(
+                              onPressed: isSigningIn
+                                  ? null
+                                  : () => context.read<AuthBloc>().add(
+                                      const GoogleSignInRequested(),
                                     ),
-                                  )
-                                else
-                                  Image.network(
-                                    'https://developers.google.cn/static/identity/images/g-logo.png',
-                                    width: 20,
-                                    height: 20,
-                                    semanticLabel: 'Google',
-                                  ),
-                                const SizedBox(width: 12),
-                                Text(
-                                  isSigningIn
-                                      ? 'Signing in…'
-                                      : 'Continue with Google',
+                              style: OutlinedButton.styleFrom(
+                                backgroundColor: AppColors.surface,
+                                foregroundColor: _ink,
+                                side: const BorderSide(
+                                  color: AppColors.outline,
                                 ),
-                              ],
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                textStyle: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  if (isSigningIn)
+                                    const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: AppColors.primary,
+                                      ),
+                                    )
+                                  else
+                                    Image.network(
+                                      'https://developers.google.cn/static/identity/images/g-logo.png',
+                                      width: 20,
+                                      height: 20,
+                                      semanticLabel: 'Google',
+                                    ),
+                                  const SizedBox(width: 12),
+                                  Text(
+                                    isSigningIn
+                                        ? 'Signing in…'
+                                        : 'Continue with Google',
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
